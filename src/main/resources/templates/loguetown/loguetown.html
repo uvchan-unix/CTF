@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>LougeTown — Map</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <style>
+    :root{
+      --bg: linear-gradient(135deg,#e9f3ff 0%,#cde8ff 35%,#8ec9ff 100%);
+      --water:#dff1ff;
+      --ink:#0f233a;
+      --accent:#3fb5ff;
+      --card:#ffffff;
+      --line:#c9dff7;
+      --shadow: 0 18px 42px rgba(2,20,53,0.18);
+    }
+    *{ box-sizing:border-box }
+    body{
+      margin:0; color:var(--ink); background:var(--bg);
+      min-height:100vh; display:flex; flex-direction:column;
+      font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      padding:18px 16px;
+      background: linear-gradient(180deg, rgba(7,33,74,.85), rgba(7,33,74,.55) 70%, transparent);
+      backdrop-filter: blur(6px);
+      color:#eaf3ff; border-bottom:1px solid rgba(255,255,255,.15);
+      text-align:center;
+    }
+    header h1{
+      margin:0; font-weight:800; letter-spacing:.4px;
+      font-size: clamp(22px, 2.4vw + 10px, 38px);
+      text-shadow: 0 2px 18px rgba(0,0,0,.25);
+    }
+
+    .container{ width: min(1100px, 92vw); margin: 18px auto 28px; }
+    .card{
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Map canvas with realistic ocean */
+    .map{
+      position: relative;
+      aspect-ratio: 16/9;
+      background:
+        /* subtle light vignette */
+        radial-gradient(1200px 600px at 120% -20%, rgba(255,255,255,.20) 0, transparent 55%),
+        radial-gradient(1000px 500px at -20% 120%, rgba(255,255,255,.20) 0, transparent 55%),
+        /* ocean image */
+        url(/assets/loguetown/Loguetown.png) center/cover no-repeat,
+        /* fallback color if image fails */
+        linear-gradient(180deg, #f8fcff, var(--water));
+      border-bottom: 1px solid var(--line);
+      isolation:isolate;
+    }
+
+    /* Floating clouds overlay (very subtle animation) */
+    .clouds{
+      position:absolute; inset:0; pointer-events:none; z-index:1;
+      background:
+        radial-gradient(120px 60px at 10% 20%, rgba(255,255,255,.35), transparent 60%),
+        radial-gradient(180px 80px at 60% 15%, rgba(255,255,255,.28), transparent 60%),
+        radial-gradient(140px 70px at 85% 30%, rgba(255,255,255,.25), transparent 60%);
+      animation: drift 40s linear infinite;
+      opacity:.55;
+    }
+    @keyframes drift {
+      0% { background-position: 0 0, 0 0, 0 0; }
+      100% { background-position: 400px 0, -350px 0, 300px 0; }
+    }
+
+    /* Decorative faint routes */
+    .routes{
+      position:absolute; inset:0; pointer-events:none; z-index:1;
+      background:
+        radial-gradient(200px 140px at 25% 35%, rgba(10,54,112,.14), transparent 62%),
+        radial-gradient(220px 160px at 70% 62%, rgba(10,54,112,.10), transparent 62%);
+      mix-blend-mode: soft-light;
+    }
+
+    /* Illustrated islands (SVG) */
+    .isle{
+      position:absolute; z-index:2; pointer-events:none;
+      transform: translate(-50%,-50%);
+      filter: drop-shadow(0 18px 24px rgba(0,0,0,.25));
+    }
+    .isle::before{
+      content:"";
+      position:absolute; inset:-4% -5% -2% -5%;
+      /* soft foam ring around island */
+      background:
+        radial-gradient(closest-side, rgba(255,255,255,.85), rgba(255,255,255,.45) 55%, transparent 66%);
+      z-index:-1; border-radius:50%;
+      filter: blur(2px);
+    }
+    .isle img{
+      display:block; width:100%; height:auto; user-select:none;
+    }
+
+    /* Subtle grid */
+    .grid{
+      position:absolute; inset:0; pointer-events:none; z-index:0;
+      background-image:
+        linear-gradient(to right, rgba(10,54,112,.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(10,54,112,.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+      opacity:.5;
+    }
+
+    /* Markers */
+    .marker{
+      --x: 50%;
+      --y: 50%;
+      position:absolute; left: var(--x); top: var(--y);
+      transform: translate(-50%,-50%);
+      text-decoration:none; color:inherit; outline:none; z-index:3;
+    }
+    .pin{
+      width: 18px; height: 18px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff8e7, #ff2f2f 45%, #000000 80% 85%);
+      border: 2px solid black;
+      box-shadow:
+        0 2px 0 rgba(8,75,143,.2) inset,
+        0 8px 20px rgba(0,0,0,.24);
+      position:relative;
+      transition: transform .14s ease, box-shadow .14s ease;
+    }
+    .pin::before{
+      content:"";
+      height: 11px;
+      position: absolute;
+      left: 6px;
+      top: 15px;
+      border: 2px solid black;
+      z-index: -1;
+    }
+    .pin::after{
+      content:"";
+      position:absolute; inset:-6px; border-radius:50%;
+      border: 2px solid  rgb(255 67 67);
+      opacity:0; transform: scale(.7);
+      transition: transform .2s ease, opacity .2s ease;
+    }
+    .label{
+      position:absolute; top: -12px; left: 50%;
+      transform: translate(-50%,-100%) scale(.98);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-weight: 600; font-size: .9rem;
+      white-space: nowrap;
+      box-shadow: 0 10px 20px rgba(0,0,0,.12);
+      opacity:0; pointer-events:none;
+      transition: opacity .15s ease, transform .15s ease;
+      backdrop-filter: blur(2px);
+    }
+    .label small{ font-weight:500; opacity:.65; margin-left:6px; }
+
+    .marker:hover .pin,
+    .marker:focus .pin{
+      transform: translateY(-2px) scale(1.05);
+      box-shadow:
+        0 2px 0 rgba(8,75,143,.2) inset,
+        0 12px 26px rgba(9,41,88,.35);
+    }
+    .marker:hover .pin::after,
+    .marker:focus .pin::after{ opacity:1; transform: scale(1.1) }
+    .marker:hover .pin::before,
+    .marker:focus .pin::before{ opacity:.9 }
+    .marker:hover .label,
+    .marker:focus .label{ opacity:1; transform: translate(-50%,-110%) scale(1) }
+
+    /* Legend */
+    .legend{
+      display:flex; gap:10px; align-items:center;
+      padding: 12px 14px; background: #f7fbff;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .legend .key{
+      display:flex; align-items:center; gap:8px;
+      padding: 6px 10px; border:1px solid var(--line);
+      border-radius: 10px; background:#fff;
+    }
+    .dot{ width:12px; height:12px; border-radius:50%; background: #78ccff; border: 2px solid #084b8f }
+
+    footer{ text-align:center; color:#214a79; padding:16px 10px; font-size:.95rem; opacity:.9 }
+  </style>
+</head>
+<body>
+<header>
+  <h1>LougeTown</h1>
+</header>
+
+<main class="container">
+  <section class="card">
+    <div class="map" aria-label="LogueTown Map">
+      <!-- subtle overlays -->
+      <div class="clouds" aria-hidden="true"></div>
+      <div class="routes" aria-hidden="true"></div>
+
+      <!-- Markers (click to navigate) -->
+      <a class="marker" style="--x:65%;--y:52%" href="/loguetown/market" aria-label="Market">
+        <div class="pin"></div>
+        <div class="label">Market</div>
+      </a>
+
+      <a class="marker" style="--x:48%;--y:30%" href="/loguetown/at" aria-label="Announcement Tower">
+        <div class="pin" ></div>
+        <div class="label">Announcement Tower</div>
+      </a>
+
+      <a class="marker" style="--x:75%;--y:88%" href="/loguetown/port" aria-label="Port">
+        <div class="pin" ></div>
+        <div class="label">Port </div>
+      </a>
+
+      <a class="marker" style="--x:75%;--y:22%" href="/loguetown/library" aria-label="Library">
+        <div class="pin" ></div>
+        <div class="label">Library </div>
+      </a>
+
+      <a class="marker" style="--x:21%;--y:43%" href="/loguetown/bar" aria-label="Bar">
+        <div class="pin" ></div>
+        <div class="label">Bar</div>
+      </a>
+
+      <a class="marker" style="--x:9%;--y:92%" href="/loguetown/lh" aria-label="Light House">
+        <div class="pin" ></div>
+        <div class="label"> Light House </div>
+      </a>
+
+      <a class="marker" style="--x:30%;--y:20%" href="/loguetown/hq" aria-label="Headquarters">
+        <div class="pin" ></div>
+        <div class="label">Headquarters </div>
+      </a>
+
+      <div class="grid" aria-hidden="true"></div>
+    </div>
+
+    <div class="legend" aria-label="Legend">
+      Confused where to start ? sometimes port recordings shows more that it should
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2025 LougeTown • Click a marker to enter a location
+</footer>
+</body>
+</html>

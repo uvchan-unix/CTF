@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Loguetown — Market</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root{
+          --bg: radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%),
+                radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%),
+                linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%);
+          --ink:#e6f1ff; --muted:#9dbbff; --accent:#00eaff; --good:#2cffaa; --bad:#ff3b6b;
+          --panel: rgba(13,20,40,.65); --line:#2a4577; --card: rgba(14,24,48,.55);
+          --shadow: 0 18px 42px rgba(0,0,0,.45); --ring: 0 0 0 6px rgba(0,234,255,.12);
+        }
+        *{ box-sizing:border-box }
+        html,body{ height:100% }
+        body{
+          margin:0; color:var(--ink); background:var(--bg);
+          font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial;
+          display:flex; flex-direction:column;
+        }
+        header{
+          position:sticky; top:0; z-index:10;
+          display:flex; align-items:center; justify-content:space-between;
+          gap:12px; padding:14px 16px;
+          background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent);
+          border-bottom:1px solid rgba(255,255,255,.08);
+          backdrop-filter: blur(6px);
+        }
+        .title{
+          display:flex; align-items:center; gap:10px; font-weight:900;
+          font-size: clamp(20px, 2.2vw + 8px, 36px);
+          text-shadow: 0 2px 18px rgba(0,0,0,.45);
+        }
+        .title-flag{ position:relative; display:inline-block; width:58px; height:36px; filter: drop-shadow(0 2px 10px rgba(0,0,0,.35)); transform-origin:0 50%; animation: flagWobble 1.8s ease-in-out infinite; }
+        .title-flag .pole{ position:absolute; left:0; bottom:-2px; width:4px; height:120%; background: linear-gradient(#777,#222); border-radius:2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+        .title-flag .cloth{ position:absolute; left:7px; top:3px; width:48px; height:28px; background: linear-gradient(180deg,#061a3a,#0a2b57); border:1px solid rgba(255,255,255,.08); border-radius:4px 12px 12px 4px; transform-origin:0 50%; animation: clothWave 2s ease-in-out infinite; box-shadow: inset 0 -10px 18px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.35); }
+        .title-flag .cloth::after{ content:""; position:absolute; inset:0; background: radial-gradient(circle at 0% 50%, rgba(255,255,255,.22), transparent 60%); mix-blend-mode: overlay; }
+        .title-flag .skull{ position:absolute; inset:0; display:grid; place-items:center; font-size:16px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+        @keyframes flagWobble{ 0%,100%{ transform: rotate(-5deg) } 50%{ transform: rotate(4deg) } }
+        @keyframes clothWave{ 0%,100%{ transform: rotate(-1deg) skewX(0deg) } 50%{ transform: rotate(2deg) skewX(7deg) } }
+
+        .back{ color:var(--muted); text-decoration:none; font-weight:700; border:1px solid var(--line); padding:8px 12px; border-radius:10px; background: var(--panel); }
+        .back:hover{ color:#fff; border-color:#4b6fb0 }
+
+        main{ width:min(1150px, 94vw); margin: 18px auto 28px; display:grid; gap:18px; grid-template-columns: 1fr; }
+        .panel{ background: var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow: var(--shadow); padding:14px; min-height: 200px; }
+        .panel h2{ margin:4px 0 10px; font-size: clamp(18px, 1.1vw + 10px, 24px) }
+
+        .stalls{ display:grid; gap:16px }
+        .stall{ background: var(--card); border:1px solid var(--line); border-radius:14px; padding:12px }
+        .stall h3{ margin:0 0 8px; color:#cfe2ff }
+        .items{ display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px }
+        @media (max-width: 1100px){ .items{ grid-template-columns: repeat(3, minmax(0,1fr)) } }
+        @media (max-width: 820px){ .items{ grid-template-columns: repeat(2, minmax(0,1fr)) } }
+        @media (max-width: 520px){ .items{ grid-template-columns: 1fr } }
+
+        .card{
+          position:relative; background: rgba(255,255,255,.03); border:1px solid var(--line);
+          border-radius:12px; overflow:hidden; display:flex; flex-direction:column;
+          transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+          cursor:pointer;
+        }
+        .card:hover{ transform: translateY(-2px); border-color:#4b6fb0; box-shadow: 0 10px 26px rgba(0,0,0,.45) }
+        .thumb{ width:100%; aspect-ratio: 4/3; object-fit: cover; background:#0b1220 }
+        .meta{ padding:10px 12px; display:flex; flex-direction:column; gap:6px }
+        .name{ font-weight:800 }
+        .note{ color:var(--muted); font-size:.92rem }
+        .tag{ align-self:flex-start; padding:3px 8px; border-radius:999px; border:1px solid var(--line); font-size:.75rem; color:#bfe8ff; background: rgba(0,234,255,.08) }
+
+        /* Locked badge on chest */
+        .lock-badge{ position:absolute; right:10px; top:10px; background: rgba(0,0,0,.35); border:1px solid #304b75; color:#e6f1ff; padding:6px 10px; border-radius:999px; font-weight:800; letter-spacing:.6px; }
+
+        /* Modal */
+        .modal{ position: fixed; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,.5); z-index:50; padding:16px; }
+        .modal.open{ display:flex }
+        .modal-card{
+          width:min(720px, 96vw); background: var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow: var(--shadow);
+          overflow:hidden;
+        }
+        .modal-header{ display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--line); }
+        .modal-body{ padding:12px }
+        .modal-title{ font-weight:900 }
+        .modal-close{ appearance:none; background:transparent; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:6px 10px; cursor:pointer }
+        .modal-img{ width:100%; border-radius:10px; border:1px solid var(--line); background:#0b1220; aspect-ratio: 16/9; object-fit: cover; }
+        .field{ margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+        .field input[type="tel"]{
+          flex:1; min-width: 180px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background: rgba(14,24,48,.8); color: var(--ink); outline:none;
+        }
+        .field input[type="tel"]:focus{ box-shadow: var(--ring); border-color:#3aa9ff }
+        .btn{
+          appearance:none; border:2px solid rgba(0,234,255,.65); background: linear-gradient(180deg,#003247,#00536e);
+          color:#cfffff; padding:10px 14px; border-radius:10px; font-weight:800; cursor:pointer;
+          box-shadow: 0 10px 24px rgba(0,234,255,.22), inset 0 0 12px rgba(0,234,255,.12);
+        }
+        .btn:hover{ background: linear-gradient(180deg,#00536e,#007997) }
+        .hint{ color:#9dbbff; font-size:.9rem }
+        .result{ margin-top:8px; font-weight:800 }
+        .ok{ color:var(--good) } .err{ color:var(--bad) }
+
+        /* subtle pulse when chest unlocked */
+        .pulse{ box-shadow: 0 0 0 0 rgba(44,255,170,.55); animation: pulse 1.8s ease-out 1; }
+        @keyframes pulse{ to { box-shadow: 0 0 0 18px rgba(44,255,170,0) } }
+    </style>
+</head>
+<body>
+<header>
+    <div class="title">
+        Loguetown Market
+        <span class="title-flag" role="img" aria-label="Pirate flag">
+      <span class="pole"></span>
+      <span class="cloth"><span class="skull">☠️</span></span>
+    </span>
+    </div>
+    <a class="back" href="/loguetown">← Back to LougeTown</a>
+</header>
+
+<main>
+    <section class="panel stalls">
+
+        <!-- Books -->
+        <div class="stall">
+            <h3>Books</h3>
+            <div class="items">
+                <article class="card" data-title="Old Harbor Ledgers" data-note="Ships, storms, and debts, 3 years compiled." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-book1-vIyHGpOX.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-book1-vIyHGpOX.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Old Harbor Ledgers</div>
+                        <div class="note">Ships, storms, and debts, 3 years compiled.</div>
+                        <span class="tag">paper</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="loogbook (rare)" data-note="Crate: LOOG-0073 • Ask at back stacks" data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-journal-Dccqqm4H.jpg" title="Crate tag LOOG-0073 • Order ID 1007">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-journal-Dccqqm4H.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">loogbook (rare)</div>
+                        <div class="note">Crate: LOOG-0073 • Ask at back stacks</div>
+                        <span class="tag">txt</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Sea Chart (patched)" data-note="Routes revised after lighthouse outage." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-map-DihxLXqc.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-map-DihxLXqc.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Sea Chart (patched)</div>
+                        <div class="note">Routes revised after lighthouse outage.</div>
+                        <span class="tag">map</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Tavern Folktales" data-note="Some truths hide in tall tales." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-manuscript-CfJameyB.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-manuscript-CfJameyB.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Tavern Folktales</div>
+                        <div class="note">Some truths hide in tall tales.</div>
+                        <span class="tag">paper</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <!-- Meat -->
+        <div class="stall">
+            <h3>Meat</h3>
+            <div class="items">
+                <article class="card" data-title="Sea King Jerky" data-note="Chewy. Fuels long walks and longer fights." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-meat1-CPbezady.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-meat1-CPbezady.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Sea King Jerky</div>
+                        <div class="note">Chewy. Fuels long walks and longer fights.</div>
+                        <span class="tag">dried</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Boar Shank" data-note="Smoked over driftwood. Serves a crew." data-img="https://static.vecteezy.com/system/resources/thumbnails/049/238/142/small/a-close-up-of-a-pinkish-pig-with-red-eyes-appearing-to-gaze-at-the-viewer-photo.jpg">
+                    <img class="thumb" src="https://static.vecteezy.com/system/resources/thumbnails/049/238/142/small/a-close-up-of-a-pinkish-pig-with-red-eyes-appearing-to-gaze-at-the-viewer-photo.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Boar Shank</div>
+                        <div class="note">Smoked over driftwood. Serves a crew.</div>
+                        <span class="tag">fresh</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Salted Whitefish" data-note="Packed tight. Check dates on crate slips." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-fish-D3YNeys3.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-fish-D3YNeys3.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Salted Whitefish</div>
+                        <div class="note">Packed tight. Check dates on crate slips.</div>
+                        <span class="tag">crate</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Spiced Sausage" data-note="Festival favorite. Pairs with citrus." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-sausage-CxAYnBlL.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-sausage-CxAYnBlL.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Spiced Sausage</div>
+                        <div class="note">Festival favorite. Pairs with citrus.</div>
+                        <span class="tag">fresh</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div class="stall">
+            <h3>Old Things</h3>
+            <div class="items">
+                <article class="card" data-title="Brass Compass (well-worn)" data-note="Still points somewhere. Probably trouble." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-compass-CMr8laFX.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-compass-CMr8laFX.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Brass Compass (well-worn)</div>
+                        <div class="note">Still points somewhere. Probably trouble.</div>
+                        <span class="tag">used</span>
+                    </div>
+                </article>
+
+                <!-- Chest as a product card (locked; click opens PIN modal) -->
+                <article class="card" id="chestCard" data-chest="1" data-title="Merchant’s Chest" data-note="Ornamented coin, strange ledger. Looks heavy." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-treasure-chest-BHMBtU4C.jpg">
+                    <span class="lock-badge" id="lockBadge">LOCKED</span>
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-treasure-chest-BHMBtU4C.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Merchant’s Chest <span class="tag">mystery</span></div>
+                        <div class="note">Ornamented coin, strange ledger. Looks heavy.</div>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Pocket Watch (stops at dusk)" data-note="Chimes only in fog. No refunds." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-watch-BBo594Hd.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-watch-BBo594Hd.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Pocket Watch (stops at dusk)</div>
+                        <div class="note">Chimes only in fog. No refunds.</div>
+                        <span class="tag">antique</span>
+                    </div>
+                </article>
+
+                <article class="card" data-title="Rolled Charts (tide-stained)" data-note="Some lines scrubbed; others added by drunks." data-img="https://preview--retro-treasure-display.lovable.app/assets/vintage-telescope-D-nmavYV.jpg">
+                    <img class="thumb" src="https://preview--retro-treasure-display.lovable.app/assets/vintage-telescope-D-nmavYV.jpg" alt="">
+                    <div class="meta">
+                        <div class="name">Brass Telescope</div>
+                        <div class="note">See distant shores and coming storms.</div>
+                        <span class="tag">nautical</span>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+<!-- Tools -->
+<div class="stall">
+    <h3>Tools</h3>
+    <div class="items">
+        <article class="card" data-title="Blacksmith’s Hammer" data-note="Handle wrapped with sailcloth; still balanced." data-img="https://images.pexels.com/photos/209196/pexels-photo-209196.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/209196/pexels-photo-209196.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Blacksmith’s Hammer</div>
+                <div class="note">Handle wrapped with sailcloth; still balanced.</div>
+                <span class="tag">iron</span>
+            </div>
+        </article>
+
+        <article class="card" data-title="Navigator’s Divider" data-note="Marks distances with surprising precision." data-img="https://images.pexels.com/photos/374074/pexels-photo-374074.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/374074/pexels-photo-374074.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Navigator’s Divider</div>
+                <div class="note">Marks distances with surprising precision.</div>
+                <span class="tag">measure</span>
+            </div>
+        </article>
+
+        <article class="card" data-title="Carpenter’s Square" data-note="Edges burnished by decades of steady hands." data-img="https://images.pexels.com/photos/356079/pexels-photo-356079.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/356079/pexels-photo-356079.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Carpenter’s Square</div>
+                <div class="note">Edges burnished by decades of steady hands.</div>
+                <span class="tag">craft</span>
+            </div>
+        </article>
+
+        <article class="card" data-title="Tinker’s Pouch" data-note="Contains worn nails, brass bits, and secrets." data-img="https://images.pexels.com/photos/3244513/pexels-photo-3244513.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/3244513/pexels-photo-3244513.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Tinker’s Pouch</div>
+                <div class="note">Contains worn nails, brass bits, and secrets.</div>
+                <span class="tag">kit</span>
+            </div>
+        </article>
+    </div>
+</div>
+
+<!-- Curios -->
+<div class="stall">
+    <h3>Curios</h3>
+    <div class="items">
+        <article class="card" data-title="Pressed Flower Frame" data-note="From a field that no longer exists." data-img="https://images.pexels.com/photos/462235/pexels-photo-462235.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/462235/pexels-photo-462235.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Pressed Flower Frame</div>
+                <div class="note">From a field that no longer exists.</div>
+                <span class="tag">glass</span>
+            </div>
+        </article>
+
+        <article class="card" data-title="Traveler’s Pendant" data-note="Etched with strange coastlines and stars." data-img="https://images.pexels.com/photos/730070/pexels-photo-730070.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/730070/pexels-photo-730070.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Traveler’s Pendant</div>
+                <div class="note">Etched with strange coastlines and stars.</div>
+                <span class="tag">ornament</span>
+            </div>
+        </article>
+
+        <article class="card" data-title="Glass Vial (amber)" data-note="Faint scent of salt and smoke within." data-img="https://images.pexels.com/photos/291731/pexels-photo-291731.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/291731/pexels-photo-291731.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Glass Vial (amber)</div>
+                <div class="note">Faint scent of salt and smoke within.</div>
+                <span class="tag">bottle</span>
+            </div>
+        </article>
+
+        <article class="card" data-title="Silver Coin (worn)" data-note="Image rubbed smooth; ring faint but true." data-img="https://images.pexels.com/photos/164552/pexels-photo-164552.jpeg">
+            <img class="thumb" src="https://images.pexels.com/photos/164552/pexels-photo-164552.jpeg" alt="">
+            <div class="meta">
+                <div class="name">Silver Coin (worn)</div>
+                <div class="note">Image rubbed smooth; ring faint but true.</div>
+                <span class="tag">metal</span>
+            </div>
+        </article>
+    </div>
+</div>
+
+        </div>
+
+    </section>
+</main>
+
+<!-- Item Preview Modal -->
+<div id="previewModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div id="previewTitle" class="modal-title">Item</div>
+            <button class="modal-close" data-close="#previewModal">Close</button>
+        </div>
+        <div class="modal-body">
+            <img id="previewImg" class="modal-img" alt="">
+            <p id="previewNote" class="hint" style="margin-top:8px"></p>
+        </div>
+    </div>
+</div>
+
+<!-- Chest PIN Modal -->
+<div id="pinModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div id="pinTitle" class="modal-title">Enter 4‑digit code</div>
+            <button class="modal-close" data-close="#pinModal">Close</button>
+        </div>
+        <div class="modal-body">
+            <div class="field">
+                <input id="pinInput" type="tel" inputmode="numeric" pattern="\\d{4}" maxlength="4" placeholder="••••" autocomplete="one-time-code">
+                <button id="unlockBtn" class="btn" type="button">Unlock</button>
+            </div>
+            <div id="pinResult" class="result"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Modal helpers
+    const $ = (s, r=document) => r.querySelector(s);
+    const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+    const openModal = (id) => { $(id).classList.add('open'); };
+    const closeModal = (id) => { $(id).classList.remove('open'); };
+
+    // Item previews (click any non-chest card)
+    $$('.card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        if (card.dataset.chest) {
+          // Chest: show PIN modal
+          openModal('#pinModal');
+          $('#pinInput').focus();
+          e.stopPropagation();
+          return;
+        }
+        // Normal item preview
+        const title = card.dataset.title || 'Item';
+        const note = card.dataset.note || '';
+        const img = card.dataset.img || card.querySelector('img')?.src || '';
+        $('#previewTitle').textContent = title;
+        $('#previewNote').textContent = note;
+        $('#previewImg').src = img;
+        openModal('#previewModal');
+      });
+    });
+    // Close buttons
+    $$('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close'))));
+    // Close on backdrop click
+    $$('#previewModal, #pinModal').forEach(modal => {
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+    });
+
+ 
+    const k = "7leg";
+
+    function b64ToBytes(b64){
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    function bytesToString(arr){
+      let s = ""; for (let i=0;i<arr.length;i++) s += String.fromCharCode(arr[i]); return s;
+    }
+    function decryptPin(k){
+      const key = [7, 12, 3, 9, 5];
+      const base = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      let result = "";
+    
+      for (let i = 0; i < k.length; i++) {
+        const c = k[i];
+        const idx = base.indexOf(c);
+        if (idx === -1) {
+            result += c; 
+            continue;
+        }
+        const shift = key[i % key.length];
+        const newIdx = (idx - shift - i + base.length * 2) % base.length;
+        result += base[newIdx];
+      }
+
+    return result.split("").reverse().join("");
+    }
+
+    // Unlock flow
+    const pinInput = $('#pinInput');
+    const pinResult = $('#pinResult');
+    const unlockBtn = $('#unlockBtn');
+    const chestCard = $('#chestCard');
+    const lockBadge = $('#lockBadge');
+
+    function showResult(msg, ok){
+      pinResult.textContent = msg;
+      pinResult.className = 'result ' + (ok ? 'ok' : 'err');
+    }
+
+    async function tryUnlock(){
+      const user = (pinInput.value || '').trim();
+      if (!/^\d{4}$/.test(user)) { showResult('Enter a 4‑digit code.', false); return; }
+
+
+      const expected = decryptPin(k);
+      if (user !== expected){
+        showResult('Wrong code.', false);
+        pinInput.select();
+        return;
+      }
+
+      showResult('Code accepted. Opening…', true);
+
+      try {
+  const res = await fetch('api/market/chest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: user })
+  });
+
+  if (!res.ok) throw new Error('bad status ' + res.status);
+
+  const data = await res.json(); // <--- Parse JSON response
+
+  lockBadge.textContent = 'UNLOCKED';
+  lockBadge.style.borderColor = 'rgba(44,255,170,.8)';
+  lockBadge.style.color = 'var(--good)';
+  chestCard.classList.add('pulse');
+
+  const path = data?.filePath || '(unknown location)';
+
+  showResult(
+    `Chest unlocked. Receipt placed with the merchant — collect your chest from ${path}`,
+    true
+  );
+
+  setTimeout(() => closeModal('#pinModal'), 900);
+} catch (err) {
+  showResult('Server refused the unlock. Try again later.', false);
+}
+
+    }
+
+    unlockBtn.addEventListener('click', tryUnlock);
+    pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+</script>
+</body>
+</html>

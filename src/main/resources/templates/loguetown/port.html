@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Loguetown — Ports</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root{
+          --bg: radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%),
+                radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%),
+                linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%);
+          --ink:#e6f1ff; --muted:#9dbbff; --accent:#00eaff;
+          --panel: rgba(13,20,40,.65); --line:#2a4577; --card: rgba(14,24,48,.55);
+          --shadow: 0 18px 42px rgba(0,0,0,.45);
+        }
+        *{ box-sizing:border-box } html,body{ height:100% }
+        body{ margin:0; color:var(--ink); background:var(--bg); font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Arial; display:flex; flex-direction:column }
+        header{
+          position:sticky; top:0; z-index:10; padding:14px 16px;
+          display:flex; align-items:center; justify-content:space-between; gap:12px;
+          background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent);
+          border-bottom:1px solid rgba(255,255,255,.08); backdrop-filter: blur(6px)
+        }
+        .title{ font-weight:900; font-size: clamp(20px, 2.2vw + 8px, 36px); text-shadow: 0 2px 18px rgba(0,0,0,.45) }
+        .back{ color:var(--muted); text-decoration:none; font-weight:700; border:1px solid var(--line); padding:8px 12px; border-radius:10px; background: var(--panel) }
+        .back:hover{ color:#fff; border-color:#4b6fb0 }
+        main{ width:min(1200px, 94vw); margin: 22px auto; display:grid; gap:18px }
+        .grid{ display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:16px }
+        @media (max-width: 1024px){ .grid{ grid-template-columns: repeat(3, minmax(0,1fr)) } }
+        @media (max-width: 760px){ .grid{ grid-template-columns: repeat(2, minmax(0,1fr)) } }
+        @media (max-width: 520px){ .grid{ grid-template-columns: 1fr } }
+        .card{
+          position:relative; background: var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow: var(--shadow);
+          display:flex; flex-direction:column; min-height:220px
+        }
+        .thumb{
+          height:130px; border-bottom:1px solid var(--line);
+          background-size:cover; background-position:center;
+        }
+        .meta{ padding:12px; display:flex; flex-direction:column; gap:8px }
+        .name{ font-weight:900 }
+        .desc{ color:var(--muted); min-height: 36px }
+        .go{
+          align-self:flex-start; padding:10px 14px; border-radius:10px; border:2px solid var(--line);
+          background: rgba(0,234,255,.10); color:#bfe8ff; text-decoration:none; font-weight:800
+        }
+        .go:hover{ background: rgba(0,234,255,.16) }
+    </style>
+</head>
+<body>
+<header>
+    <div class="title">Ports</div>
+    <a class="back" href="/loguetown">← LougeTown Map</a>
+</header>
+
+<main>
+    <section id="portsGrid" class="grid" aria-label="Ports"></section>
+</main>
+
+<script>
+    const IMGS = [
+      "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1400&q=60", // ship at dock
+      "https://images.unsplash.com/photo-1505839673365-e3971f8d9184?auto=format&fit=crop&w=1400&q=60", // cranes at port
+      "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1400&q=60", // marina
+      "https://images.unsplash.com/photo-1499346030926-9a72daac6c63?auto=format&fit=crop&w=1400&q=60", // container ship
+      "https://images.unsplash.com/photo-1526481280698-8fcc07ecf774?auto=format&fit=crop&w=1400&q=60", // cargo port
+      "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1400&q=60", // harbor sunset
+      "https://images.unsplash.com/photo-1523731407965-2430cd12f5e4?auto=format&fit=crop&w=1400&q=60", // fishing harbor
+      "https://images.unsplash.com/photo-1541844053589-346841d0b45c?auto=format&fit=crop&w=1400&q=60", // night port
+      "https://images.unsplash.com/photo-1516919549056-8b36c9fef3f4?auto=format&fit=crop&w=1400&q=60", // aerial port
+      "https://images.unsplash.com/photo-1529336953121-ad5a0d43d0d2?auto=format&fit=crop&w=1400&q=60", // docks
+      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=60", // sailboats
+      "https://images.unsplash.com/photo-1581094482747-1c4f3c3a5f69?auto=format&fit=crop&w=1400&q=60"  // quay
+    ];
+
+    const DESCS = [
+      "General cargo and manifests.",
+      "Citrus and perishables.",
+      "Imports and special handling.",
+      "Private berths and late arrivals.",
+      "Fishing fleet and icehouse.",
+      "Timber and bulk goods.",
+      "Mail packets and couriers.",
+      "Overnight anchorage.",
+      "Customs and inspections.",
+      "Harbor services and fuel.",
+      "Small craft & marinas.",
+      "Heavy lift and cranes."
+    ];
+
+    function getBasePath() {
+      let p = location.pathname;
+      // if served as file (…/something.html), drop filename
+      if (/\.[a-zA-Z0-9]+$/.test(p)) p = p.slice(0, p.lastIndexOf('/')) || '/';
+      // remove trailing slash except root
+      if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+      return p;
+    }
+
+    const base = getBasePath();
+    const grid = document.getElementById('portsGrid');
+
+    for (let i = 1; i <= 12; i++) {
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const thumb = document.createElement('div');
+      thumb.className = 'thumb';
+      thumb.style.backgroundImage = `url('${IMGS[(i-1) % IMGS.length]}')`;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = `Port ${i}`;
+
+      const desc = document.createElement('div');
+      desc.className = 'desc';
+      desc.textContent = DESCS[(i-1) % DESCS.length];
+
+      const link = document.createElement('a');
+      link.className = 'go';
+      link.textContent = 'Open Manifest';
+      link.href = `api/port/${i}/view`;
+
+      meta.append(name, desc, link);
+      card.append(thumb, meta);
+      grid.appendChild(card);
+    }
+</script>
+</body>
+</html>

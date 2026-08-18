@@ -1,0 +1,27 @@
+Port Manifest — Loguetown
+---------------------------------
+Date: 08 Oct 2025
+Harbor Master: Lt. D. Harlow
+
+- Ship 101: Cargo (bananas)
+- Ship 102: Cargo (rum)
+- Ship 103: Cargo (marine supplies)
+- Ship 104: Cargo (spices and herbs)
+- Ship 105: Cargo (navigation tools — restricted)
+- Ship 106: Cargo (timber)
+- Ship 107: Cargo (textiles)
+- Ship 108: Cargo (iron ingots)
+- Ship 109: Cargo (salted fish)
+- Ship 110: Cargo (medicinal herbs)
+- Ship 111: Cargo (antique goods — consigned from East Blue)
+- Ship 112: Cargo (old chests and curios, transferred to Loguetown Market for auction)
+- Ship 113: Cargo (tobacco and fine glassware)
+- Ship 114: Cargo (maps, books, and log charts — partial water damage)
+
+Port Observations:
+- Routine inspections completed without incident.
+- Minor cargo dispute reported between merchants of Ship 104 and 111; resolved.
+- Chest 112B, purchased by a market trader, listed as “unclaimed origin.”
+  Preliminary inspection notes mention that the contents "may relate to an island known as Koomapatty"
+- Coastal winds shifting northeast; adjust docking protocols for smaller vessels.
+- Next inspection scheduled for 12 Oct 2025 under Port Directive 4-C.

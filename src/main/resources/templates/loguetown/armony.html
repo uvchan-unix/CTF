@@ -1,0 +1,52 @@
+<!-- armory.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Marine HQ — Armory</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root{ --bg: radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%), radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%), linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%); --ink:#e6f1ff; --muted:#9dbbff; --panel: rgba(13,20,40,.65); --line:#2a4577; --shadow: 0 18px 42px rgba(0,0,0,.45) }
+        *{ box-sizing:border-box } body{ margin:0; color:var(--ink); background:var(--bg); font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Arial }
+        header{ position:sticky; top:0; z-index:10; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent); border-bottom:1px solid rgba(255,255,255,.08); backdrop-filter: blur(6px) }
+        .title{ font-weight:900; font-size: clamp(20px, 2.2vw + 8px, 34px) }
+        .back{ color:var(--muted); text-decoration:none; font-weight:700; border:1px solid var(--line); padding:8px 12px; border-radius:10px; background: var(--panel) }
+        .back:hover{ color:#fff; border-color:#4b6fb0 }
+        main{ width:min(1100px, 94vw); margin: 20px auto; display:grid; gap:16px }
+        .panel{ background: var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow: var(--shadow) }
+        .grid{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:12px }
+        @media (max-width: 900px){ .grid{ grid-template-columns: 1fr 1fr } }
+        @media (max-width: 620px){ .grid{ grid-template-columns: 1fr } }
+        .item{ background: rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:12px }
+        .name{ font-weight:900 } .muted{ color:var(--muted) }
+    </style>
+</head>
+<body>
+<header>
+    <div class="title">Armory</div>
+    <a class="back" href="marine-hq.html">← Marine HQ</a>
+</header>
+
+<main>
+    <section class="panel">
+        <h2>Standard Issue</h2>
+        <div class="grid">
+            <div class="item"><div class="name">Marine Cutlass</div><div class="muted">Checked, oiled, tagged.</div></div>
+            <div class="item"><div class="name">Seastone Cuffs</div><div class="muted">Handle with care.</div></div>
+            <div class="item"><div class="name">Transponder Snail</div><div class="muted">Short-range comms.</div></div>
+            <div class="item"><div class="name">Signal Flares</div><div class="muted">Red/Blue/White.</div></div>
+            <div class="item"><div class="name">Field Kit</div><div class="muted">First-aid & rope.</div></div>
+            <div class="item"><div class="name">Ledger Clipboard</div><div class="muted">For manifests.</div></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Policy</h2>
+        <ul>
+            <li class="muted">Report gear faults immediately.</li>
+            <li class="muted">No weapon leaves HQ without a signed requisition.</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

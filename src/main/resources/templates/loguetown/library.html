@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Loguetown Library - One Piece CTF</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root{
+          --bg-gradient:
+            radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%),
+            radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%),
+            linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%);
+          --paper: rgba(14,24,48,.55);
+          --ink:#e6f1ff;
+          --accent:#00eaff;
+          --wood:#20375f;
+          --wood-dark:#0e2b57;
+          --ring: rgba(0,234,255,.18);
+        }
+        *{box-sizing:border-box}
+        body{
+          font-family: ui-serif, Georgia, serif;
+          background: var(--bg-gradient);
+          color: var(--ink);
+          margin:0;
+          min-height:100vh;
+          display:flex;
+          flex-direction:column;
+        }
+        header{
+          background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent);
+          color:var(--ink);
+          padding:24px 16px;
+          text-align:center;
+          border-bottom: 1px solid rgba(255,255,255,.08);
+          position:sticky;top:0;z-index:5;
+          backdrop-filter: blur(6px);
+        }
+        header h1{
+          margin:0;
+          font-family: "Trebuchet MS", system-ui, sans-serif;
+          font-size: clamp(24px, 2.4vw + 12px, 40px);
+          letter-spacing: 1.2px;
+          text-shadow: 0 2px 18px rgba(0,0,0,.45);
+          display:inline-flex; align-items:center; gap:10px;
+        }
+        .title-flag{
+          position:relative; display:inline-block; width:58px; height:36px;
+          filter: drop-shadow(0 2px 10px rgba(0,0,0,.35));
+          transform-origin: 0% 50%;
+          animation: flagWobble 1.8s ease-in-out infinite;
+        }
+        .title-flag .pole{
+          position:absolute; left:0; bottom:-2px; width:4px; height:120%;
+          background: linear-gradient(#777,#222); border-radius:2px;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+        }
+        .title-flag .cloth{
+          position:absolute; left:7px; top:3px; width: 48px; height: 28px;
+          background: linear-gradient(180deg,#061a3a,#0a2b57);
+          border:1px solid rgba(255,255,255,.08);
+          border-radius:4px 12px 12px 4px;
+          transform-origin: 0% 50%;
+          animation: clothWave 2s ease-in-out infinite;
+          box-shadow: inset 0 -10px 18px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.35);
+        }
+        .title-flag .cloth::after{
+          content:""; position:absolute; inset:0;
+          background: radial-gradient(circle at 0% 50%, rgba(255,255,255,.22), transparent 60%);
+          mix-blend-mode: overlay;
+        }
+        .title-flag .skull{
+          position:absolute; inset:0; display:grid; place-items:center;
+          font-size: 16px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
+        }
+        @keyframes flagWobble{ 0%,100%{ transform: rotate(-5deg) } 50%{ transform: rotate(4deg) } }
+        @keyframes clothWave{ 0%,100%{ transform: rotate(-1deg) skewX(0deg) } 50%{ transform: rotate(2deg) skewX(7deg) } }
+
+        .description{
+          max-width: 880px;
+          margin: 20px auto;
+          font-size: 1.05rem;
+          background: rgba(12,18,36,.60);
+          padding: 16px 20px;
+          border-radius: 14px;
+          border: 1px solid var(--wood);
+          box-shadow: 0 12px 28px rgba(0,0,0,.45), 0 0 0 6px rgba(0,234,255,.06);
+          line-height:1.55;
+        }
+        .search-container{
+          max-width: 880px;
+          margin: 22px auto 12px;
+          padding: 0 8px;
+          position: relative;
+        }
+        .search-card{
+          position: relative;
+          background: linear-gradient(180deg, rgba(12,18,36,.75), rgba(12,18,36,.55));
+          border: 1px solid var(--wood);
+          box-shadow: 0 18px 38px rgba(0,0,0,0.45);
+          border-radius: 16px;
+          padding: 14px 14px 16px;
+        }
+        .input-row{
+          position: relative;
+          display:flex;align-items:center;gap:10px;
+        }
+        .search-icon{
+          position:absolute;left:14px;top:50%;
+          transform: translateY(-50%);
+          width:22px;height:22px;color:#93c9ff;opacity:.85;pointer-events:none;
+        }
+        .clear-btn{
+          position:absolute;right:48px;top:50%;
+          transform: translateY(-50%);
+          width:28px;height:28px;border-radius:50%;
+          border:1px solid rgba(255,255,255,0.08);
+          background: rgba(12,18,36,.9); color:#93c9ff;
+          display:none; place-items:center; cursor:pointer;
+          transition: background .2s, transform .08s;
+        }
+        .clear-btn:hover{ background: rgba(12,18,36,1) }
+        .clear-btn:active{ transform: translateY(-50%) scale(.98) }
+        .spinner{
+          position:absolute;right:14px;top:50%;
+          transform: translateY(-50%);
+          width:22px;height:22px;border-radius:50%;
+          border: 2px solid #2c4f86;border-top-color: var(--accent);
+          animation: spin 0.8s linear infinite; display:none;
+        }
+        @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+
+        input[type="text"]#search{
+          width:100%;
+          padding: 12px 80px 12px 44px;
+          font-size: 1.05rem;
+          border-radius: 12px;
+          border: 1px solid var(--wood);
+          outline: none;
+          transition: .15s border-color, .15s box-shadow;
+          background: rgba(16,26,50,.85);
+          color: var(--ink);
+        }
+        input[type="text"]#search::placeholder{ color:#8fb8ff }
+        input[type="text"]#search:focus{
+          border-color: var(--accent);
+          box-shadow: 0 0 0 6px var(--ring);
+        }
+
+        .actions{
+          display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;
+        }
+        .btn{
+          padding: 10px 16px;
+          font-size: 1rem;
+          border-radius: 12px;
+          border: 2px solid var(--wood);
+          background: linear-gradient(180deg,#003247,#00536e);
+          color: #cfffff;
+          cursor: pointer;
+          transition: .15s transform, .15s background, .15s color, .15s box-shadow;
+          box-shadow: 0 10px 22px rgba(0,234,255,.18), inset 0 0 12px rgba(0,234,255,.12);
+          font-weight:800; letter-spacing:.4px;
+        }
+        .btn:hover{ background: linear-gradient(180deg,#00536e,#007997); color: #ffffff }
+        .btn:active{ transform: translateY(1px) }
+
+        #booksDropdown{
+          position: absolute;
+          left: 8px; right: 8px;
+          top: calc(100% + 8px);
+          max-height: 320px;
+          overflow-y: auto;
+          background-color: var(--paper);
+          border: 1px solid var(--wood);
+          border-radius: 14px;
+          box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+          display: none;
+          z-index: 1000;
+          padding: 6px;
+          backdrop-filter: blur(4px);
+        }
+        .dropdown-item{
+          display:flex; align-items:center; gap:12px;
+          padding:10px 12px; cursor:pointer; border-radius:10px;
+          transition: background .12s, transform .06s;
+        }
+        .dropdown-item:hover, .dropdown-item.active{
+          background-color: rgba(0,234,255,.10);
+        }
+        .dropdown-item img{
+          width:44px;height:44px;object-fit:cover;border-radius:8px;
+          border: 1px solid #304b75;
+          background:#0b1220;
+        }
+        .item-text{ display:flex; flex-direction:column; min-width:0 }
+        .item-name{ font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .item-meta{ font-size:.85rem; opacity:.8; color:#9dbbff ; display:none}
+        mark{
+          background: linear-gradient(90deg, rgba(0,234,255,.25), rgba(0,234,255,.18));
+          padding: 0 2px; border-radius:4px
+        }
+
+        .empty{
+          padding: 14px; text-align:center; opacity:.8; color:#9dbbff;
+        }
+
+        footer{
+          margin: 38px auto 16px;
+          text-align: center;
+          color: #9dbbff;
+          font-size: .95rem;
+          opacity:.9;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>
+        Loguetown Library📘
+    </h1>
+</header>
+
+<div class="description">
+    <p>
+        Welcome to the Loguetown Library — the legendary DATABASE of pirates’ chronicles.
+        .Search for adventures, maps, and logbooks, and buy them for your next journey.
+    </p>
+</div>
+
+<div class="search-container">
+    <div class="search-card" role="search">
+        <div class="input-row">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.471 6.471 0 0 0 1.57-4.23C16 6.01 13.31 3.31 10 3.31S4 6.01 4 9.5 6.69 15.69 10 15.69c1.61 0 3.09-.59 4.23-1.57l.27.28v.79L20 20.49 21.49 19 15.5 14Zm-5.5 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14Z"/>
+            </svg>
+            <input id="search" type="text" placeholder="Search books by prefix..." autocomplete="off" aria-controls="booksDropdown" aria-expanded="false" />
+            <button class="clear-btn" id="clearBtn" type="button" title="Clear" aria-label="Clear search">
+                <svg width="16" height="16" viewBox="0 0 24 24"><path fill="currentColor" d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.41 4.29 19.7 2.88 18.3 9.17 12 2.88 5.71 4.29 4.29 10.59 10.6l6.3-6.3z"/></svg>
+            </button>
+            <div class="spinner" id="spinner" aria-hidden="true"></div>
+        </div>
+        <div class="actions">
+            <button class="btn" id="downloadBtn" type="button" onclick="downloadBook()">Buy</button>
+        </div>
+    </div>
+
+    <div id="booksDropdown" role="listbox" aria-label="Search results"></div>
+</div>
+
+<footer>
+    &copy; 2025 One Piece CTF | Loguetown Archives
+</footer>
+
+<script>
+    let selectedBook = null; // { id, filename, secure }
+let selectedFileName = null;
+let searchResults = []; // filtered, non-secure only
+let activeIndex = -1;
+let latestSearchToken = 0;
+let debounceTimer = null;
+
+// Elements
+const inputEl = document.getElementById('search');
+const dropdownEl = document.getElementById('booksDropdown');
+const spinnerEl = document.getElementById('spinner');
+const clearBtn = document.getElementById('clearBtn');
+
+// Online preview icons (dynamic)
+const PREVIEW_ICONS = {
+  map: "https://i.etsystatic.com/20072873/r/il/442525/6974655730/il_fullxfull.6974655730_2qbn.jpg",
+  book: "https://images.unsplash.com/photo-1534289855405-ab820a118fc1?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8b2xkJTIwYm9va3xlbnwwfHwwfHx8MA%3D%3D",
+  logbook: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVv6Bmr9MBphyStvn-zCuQYeDxzE7VxdlOVQ&s",
+  default: "https://images.stockcake.com/public/5/6/2/562d0b87-ff7c-4628-8cc4-4f23fc446741_large/vintage-compass-navigates-stockcake.jpg"
+};
+function getPreviewCategory(filename) {
+  const n = String(filename || '').toLowerCase();
+  if (/(logbook|log-book|captain.*log|ship.*log|log\s*book)/.test(n)) return 'logbook';
+  if (/(map|sea-?chart|nautical|navigation|chart)/.test(n)) return 'map';
+  if (/\.(txt|md|pdf|epub)$/i.test(n)) return 'book';
+  if (/\.(jpg|jpeg|png|webp|gif)$/i.test(n)) return /(map|chart)/.test(n) ? 'map' : 'book';
+  return 'book';
+}
+function getPreviewUrl(filename) {
+  const cat = getPreviewCategory(filename);
+  return PREVIEW_ICONS[cat] || PREVIEW_ICONS.default;
+}
+
+// Helpers
+function escapeHtml(str){
+  return String(str).replace(/[&<>"'`=\/]/g, s => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;','=':'&#61;','/':'&#47;'
+  }[s]));
+}
+function highlightMatch(text, prefix){
+  const t = String(text), p = String(prefix || '');
+  if(!p) return escapeHtml(t);
+  const i = t.toLowerCase().indexOf(p.toLowerCase());
+  if(i < 0) return escapeHtml(t);
+  const before = escapeHtml(t.slice(0, i));
+  const match = escapeHtml(t.slice(i, i + p.length));
+  const after = escapeHtml(t.slice(i + p.length));
+  return before + '<mark>' + match + '</mark>' + after;
+}
+function setLoading(isLoading){
+  spinnerEl.style.display = isLoading ? 'block' : 'none';
+}
+function showDropdown(){
+  dropdownEl.style.display = 'block';
+  inputEl.setAttribute('aria-expanded','true');
+}
+function hideDropdown(){
+  dropdownEl.style.display = 'none';
+  inputEl.setAttribute('aria-expanded','false');
+  activeIndex = -1;
+  updateActiveItem();
+}
+function updateActiveItem(){
+  const items = dropdownEl.querySelectorAll('.dropdown-item');
+  items.forEach((el, idx) => {
+    if(idx === activeIndex){F
+      el.classList.add('active');
+      el.setAttribute('aria-selected','true');
+      const top = el.offsetTop, bottom = top + el.offsetHeight;
+      if (dropdownEl.scrollTop > top) dropdownEl.scrollTop = top - 6;
+      if (dropdownEl.scrollTop + dropdownEl.clientHeight < bottom) dropdownEl.scrollTop = bottom - dropdownEl.clientHeight + 6;
+    } else {
+      el.classList.remove('active');
+      el.setAttribute('aria-selected','false');
+    }
+  });
+}
+function persistSelection(){
+  if(selectedBook){
+    localStorage.setItem('loguetown:selectedBook', JSON.stringify(selectedBook));
+  }else{
+    localStorage.removeItem('loguetown:selectedBook');
+  }
+}
+function restoreSelection(){
+  try{
+    const raw = localStorage.getItem('loguetown:selectedBook');
+    if(!raw) return;
+    const obj = JSON.parse(raw);
+    if(obj && obj.id && obj.filename){
+      // Keep both flags for compatibility
+      const secureFlag = obj.secure === true || obj.isSecure === true;
+      selectedBook = { id: obj.id, filename: obj.filename, secure: secureFlag, isSecure: secureFlag };
+      selectedFileName = obj.filename;
+      inputEl.value = obj.filename;
+      clearBtn.style.display = inputEl.value ? 'grid' : 'none';
+    }
+  }catch(e){}
+}
+
+// Rendering (expects pre-filtered, non-secure results)
+function renderResults(results, prefix){
+  dropdownEl.innerHTML = '';
+  if(!results || results.length === 0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'No results';
+    dropdownEl.appendChild(empty);
+    showDropdown();
+    return;
+  }
+  results.forEach((book, idx) => {
+    const filename = book && book.filename ? String(book.filename) : '';
+    const bookId = book && (book.bookId ?? book.id);
+    const item = document.createElement('div');
+    item.className = 'dropdown-item';
+    item.setAttribute('role','option');
+    item.dataset.index = String(idx);
+
+    const previewUrl = getPreviewUrl(filename);
+    item.innerHTML = `
+      <img src="${previewUrl}" alt="">
+      <div class="item-text">
+        <div class="item-name">${highlightMatch(filename, prefix)}</div>
+        <div class="item-meta">ID: ${escapeHtml(bookId)}</div>
+      </div>
+    `;
+    item.addEventListener('click', () => {
+      selectBook(bookId, filename, false);
+    });
+    dropdownEl.appendChild(item);
+  });
+  showDropdown();
+  updateActiveItem();
+}
+
+function selectBook(bookId, filename, isSecure = false){
+  if (isSecure) {
+    alert('This book is restricted by the Marines.');
+    return;
+  }
+  selectedBook = { id: bookId, filename, secure: isSecure === true, isSecure: isSecure === true };
+  selectedFileName = filename;
+  inputEl.value = filename;
+  clearBtn.style.display = 'grid';
+  persistSelection();
+  hideDropdown();
+}
+
+function clearSearch(){
+  inputEl.value = '';
+  clearBtn.style.display = 'none';
+  selectedBook = null;
+  selectedFileName = null;
+  persistSelection();
+  hideDropdown();
+}
+
+// Search (debounced + race-free) — filters out secure on arrival
+async function performSearch(prefix){
+  const token = ++latestSearchToken;
+  setLoading(true);
+  try{
+    const res = await axios.get('/loguetown/api/library/search', { params: { prefix } });
+    if(token !== latestSearchToken) return;
+    const raw = Array.isArray(res.data) ? res.data : [];
+    const visible = raw.filter(b => !b.secure); // hide secure in UI
+    searchResults = visible;
+    renderResults(visible, prefix);
+  }catch(e){
+    if(token !== latestSearchToken) return;
+    dropdownEl.innerHTML = '<div class="empty">Error searching. Try again.</div>';
+    showDropdown();
+  }finally{
+    if(token === latestSearchToken) setLoading(false);
+  }
+}
+
+function handleInput(){
+  const v = inputEl.value.trim();
+  clearBtn.style.display = v ? 'grid' : 'none';
+  if(!v){
+    hideDropdown();
+    return;
+  }
+  if(debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    performSearch(v);
+  }, 250);
+}
+
+// Ensure selection for purchase (blocks secure even if typed directly)
+async function ensureSelectionFromInput(){
+  const v = inputEl.value.trim();
+  if(!v) return null;
+
+  if(selectedBook && selectedBook.filename.toLowerCase() === v.toLowerCase()){
+    return selectedBook;
+  }
+
+  // Try cache (already filtered)
+  const exactFromCache = (searchResults || []).find(b => String(b.filename || '').toLowerCase() === v.toLowerCase());
+  if(exactFromCache){
+    selectBook(exactFromCache.bookId ?? exactFromCache.id, exactFromCache.filename, false);
+    return selectedBook;
+  }
+
+  // Fresh fetch and filter secure
+  try{
+    setLoading(true);
+    const res = await axios.get('/loguetown/api/library/search', { params: { prefix: v } });
+    const list = Array.isArray(res.data) ? res.data : [];
+    // If an exact secure match exists, explicitly block and bail
+    const secureExact = list.find(b => (String(b.filename||'').toLowerCase() === v.toLowerCase()) && b.secure);
+    if (secureExact) {
+      alert('This book is restricted by the Marines.');
+      return null;
+    }
+    const filtered = list.filter(b => !b.secure);
+    const exact = filtered.find(b => String(b.filename || '').toLowerCase() === v.toLowerCase());
+    if(exact){
+      selectBook(exact.bookId ?? exact.id, exact.filename, false);
+      return selectedBook;
+    }
+    if(filtered.length === 1){
+      selectBook(filtered[0].bookId ?? filtered[0].id, filtered[0].filename, false);
+      return selectedBook;
+    }
+  }catch(e){
+  }finally{
+    setLoading(false);
+  }
+  return null;
+}
+
+async function downloadBook(){
+  const resolved = await ensureSelectionFromInput();
+  const bookToUse = resolved || selectedBook;
+  if(!bookToUse || !bookToUse.id){
+    alert('Please select a book from the list.');
+    return;
+  }
+  if (bookToUse.secure === true || bookToUse.isSecure === true) {
+    alert('This book is restricted by the Marines.');
+    return;
+  }
+  persistSelection();
+  const url = `/loguetown/api/library/getFile?fileId=${encodeURIComponent(bookToUse.id)}&inline=true`;
+  window.location.assign(url);
+}
+window.downloadBook = downloadBook;
+
+// Keyboard navigation
+function handleKeyDown(e){
+  const hasResults = dropdownEl.style.display === 'block' && searchResults.length > 0;
+  if(!hasResults){
+    if(e.key === 'ArrowDown'){
+      if(inputEl.value.trim()){
+        performSearch(inputEl.value.trim());
+      }
+    }
+    return;
+  }
+  if(e.key === 'ArrowDown'){
+    e.preventDefault();
+    activeIndex = (activeIndex + 1) % searchResults.length;
+    updateActiveItem();
+  }else if(e.key === 'ArrowUp'){
+    e.preventDefault();
+    activeIndex = (activeIndex - 1 + searchResults.length) % searchResults.length;
+    updateActiveItem();
+  }else if(e.key === 'Enter'){
+    e.preventDefault();
+    if(activeIndex >= 0 && searchResults[activeIndex]){
+      const b = searchResults[activeIndex];
+      selectBook(b.bookId ?? b.id, b.filename, false);
+    }else{
+      ensureSelectionFromInput().then(sel => {
+        if(sel) downloadBook();
+      });
+    }
+  }else if(e.key === 'Escape'){
+    hideDropdown();
+  }
+}
+
+function handleDocumentClick(e){
+  if(!dropdownEl.contains(e.target) &&
+     e.target !== inputEl &&
+     !e.target.closest('.search-card')){
+    hideDropdown();
+  }
+}
+
+(function init(){
+  restoreSelection();
+  inputEl.addEventListener('input', handleInput);
+  inputEl.addEventListener('keydown', handleKeyDown);
+  clearBtn.addEventListener('click', clearSearch);
+  document.addEventListener('click', handleDocumentClick);
+  inputEl.addEventListener('focus', () => {
+    if(searchResults.length > 0) showDropdown();
+  });
+})();
+</script>
+</body>
+</html>

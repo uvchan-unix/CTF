@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Welcome</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" th:href="@{/css/welcome.css}">
+    <link rel="preload" as="image" href="/assets/loguetown/boat.png">
+    <style>
+        :root{
+          --bg:
+            radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%),
+            radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%),
+            linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%);
+          --ink:#e6f1ff;
+          --muted:#8fb8ff;
+          --accent:#00eaff;
+          --card: rgba(12,18,36,.60);
+          --line:#20375f;
+          --shadow: 0 18px 42px rgba(0,0,0,.45);
+        }
+        *{ box-sizing:border-box }
+        html,body{ height:100% }
+        body{
+          margin:0; color:var(--ink); background:var(--bg);
+          font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial;
+          display:flex; flex-direction:column;
+        }
+        header{
+          position:sticky; top:0; z-index:20;
+          padding:16px 14px;
+          background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent);
+          backdrop-filter: blur(6px);
+          color:var(--ink); border-bottom:1px solid rgba(255,255,255,.08);
+          text-align:center;
+        }
+        header h1{
+          margin:0; font-weight:900; letter-spacing:.5px;
+          font-size: clamp(22px, 2.8vw + 8px, 40px);
+          text-shadow: 0 2px 18px rgba(0,0,0,.45);
+          display:inline-flex; align-items:center; gap:10px;
+        }
+        .title-flag{
+          position:relative; display:inline-block; width:58px; height:36px;
+          filter: drop-shadow(0 2px 10px rgba(0,0,0,.35));
+          transform-origin: 0% 50%;
+          animation: flagWobble 1.8s ease-in-out infinite;
+        }
+        .title-flag .pole{
+          position:absolute; left:0; bottom:-2px; width:4px; height:120%;
+          background: linear-gradient(#777,#222); border-radius:2px;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+        }
+        .title-flag .cloth{
+          position:absolute; left:7px; top:3px; width: 48px; height: 28px;
+          background: linear-gradient(180deg,#061a3a,#0a2b57);
+          border:1px solid rgba(255,255,255,.08);
+          border-radius:4px 12px 12px 4px;
+          transform-origin: 0% 50%;
+          animation: clothWave 2s ease-in-out infinite;
+          box-shadow:
+            inset 0 -10px 18px rgba(0,0,0,.35),
+            0 4px 12px rgba(0,0,0,.35);
+        }
+        .title-flag .cloth::after{
+          content:""; position:absolute; inset:0;
+          background: radial-gradient(circle at 0% 50%, rgba(255,255,255,.22), transparent 60%);
+          mix-blend-mode: overlay;
+        }
+        .title-flag .skull{
+          position:absolute; inset:0;
+          display:grid; place-items:center;
+          font-size: 16px; line-height: 1;
+          filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
+        }
+        @keyframes flagWobble{ 0%,100%{ transform: rotate(-5deg) } 50%{ transform: rotate(4deg) } }
+        @keyframes clothWave{ 0%,100%{ transform: rotate(-1deg) skewX(0deg) } 50%{ transform: rotate(2deg) skewX(7deg) } }
+
+        main{ flex:1; display:grid; place-items:center; padding: 14px }
+        .stage{
+          width: min(1180px, 96vw);
+          background: var(--card);
+          border: 1px solid var(--line);
+          border-radius: 18px;
+          box-shadow: var(--shadow);
+          overflow: hidden;
+          position:relative;
+          isolation:isolate;
+        }
+
+        .hero{
+          position:absolute; inset: 18px 18px auto 18px;
+          z-index:5; max-width:min(780px, 92vw);
+          background: var(--card);
+          border:1px solid var(--line);
+          border-radius:16px; padding: 18px 18px;
+          box-shadow: 0 12px 28px rgba(0,0,0,.45), 0 0 0 8px rgba(0,234,255,.06);
+          backdrop-filter: blur(6px);
+        }
+        .hero h2{
+          margin:0 0 8px 0;
+          font-size: clamp(20px, 2.0vw + 12px, 34px);
+          line-height:1.15;
+          color: var(--ink);
+        }
+        .hero p{
+          margin:0; color:var(--muted); line-height:1.55; font-size: clamp(14px, 1.2vw + 8px, 18px);
+        }
+        .hero-actions{ margin-top:12px }
+        .btn{
+          appearance:none; border:2px solid rgba(0,234,255,.65);
+          background: linear-gradient(180deg,#003247,#00536e);
+          color:#cfffff;
+          padding:10px 16px; border-radius:12px; font-weight:800; cursor:pointer;
+          box-shadow: 0 10px 24px rgba(0,234,255,.22), inset 0 0 12px rgba(0,234,255,.12);
+          transition: transform .12s ease, background .12s ease, color .12s ease, box-shadow .12s ease;
+          text-transform: uppercase; letter-spacing:.6px;
+        }
+        .btn:hover{
+          background: linear-gradient(180deg,#00536e,#007997);
+          color:#ffffff;
+          box-shadow: 0 14px 32px rgba(0,234,255,.32), inset 0 0 14px rgba(0,234,255,.18);
+        }
+        .btn:active{ transform: translateY(1px) }
+
+        .ocean{
+          position:relative; width:100%;
+          aspect-ratio: 16/9;
+          background:
+            radial-gradient(1200px 700px at 120% -20%, rgba(0,234,255,.14), transparent 60%),
+            radial-gradient(800px 400px at -20% 120%, rgba(0,234,255,.12), transparent 60%),
+            linear-gradient(180deg, #06223b 0%, #083b61 50%, #0a5a9a 100%);
+          overflow:hidden;
+        }
+        .sky{
+          position:absolute; inset:0; z-index:0; pointer-events:none;
+          background:
+            radial-gradient(160px 80px at 10% 18%, rgba(255,255,255,.30), transparent 60%),
+            radial-gradient(240px 120px at 60% 12%, rgba(255,255,255,.22), transparent 60%),
+            radial-gradient(180px 90px at 86% 20%, rgba(255,255,255,.18), transparent 60%);
+          animation: drift 50s linear infinite;
+          opacity:.45;
+        }
+        @keyframes drift{ 0%{ background-position: 0 0, 0 0, 0 0 } 100%{ background-position: 600px 0, -480px 0, 420px 0 } }
+
+        .wave{
+          position:absolute; left:-10%; width:120%; height:16%;
+          background: repeating-linear-gradient(
+            -8deg,
+            rgba(255,255,255,.45) 0 6px,
+            rgba(255,255,255,.06) 6px 18px
+          );
+          opacity:.18; filter: blur(2px);
+          transform: translate3d(0,0,0);
+          z-index:1;
+          border-radius: 40% 60% 0 0 / 80% 80% 0 0;
+          animation: waveMove 24s linear infinite;
+        }
+        .wave.w1{ bottom:14%; animation-duration: 28s; opacity:.20 }
+        .wave.w2{ bottom:7%; animation-duration: 34s; opacity:.24; transform: scaleY(1.05) }
+        .wave.w3{ bottom:0%; animation-duration: 42s; opacity:.28; transform: scaleY(1.1) }
+        @keyframes waveMove { 0%{ transform: translateX(0) } 100%{ transform: translateX(-10%) } }
+
+        .boat-wrap{
+          position:absolute; left:50%; bottom: 12%;
+          transform: translateX(-50%);
+          z-index:2;
+        }
+        .boat-osc{
+          position: relative; display:inline-block;
+          width: min(400px, 50vw);
+          animation: foreBack 6.5s ease-in-out infinite;
+        }
+        @keyframes foreBack{ 0%,100%{ transform: translateX(-6px) } 50%{ transform: translateX(6px) } }
+        .boat{
+          width: 100%; height:auto; display:block;
+          filter: drop-shadow(0 20px 28px rgba(0,0,0,.55));
+          transform-origin: 50% 100%;
+          animation: bob 3.2s ease-in-out infinite;
+        }
+        @keyframes bob{ 0%,100%{ transform: translateY(0) rotate(-0.3deg) } 50%{ transform: translateY(-10px) rotate(0.3deg) } }
+
+        .wake{
+          position:absolute; left:50%; bottom: calc(12% - 4px);
+          width: 220px; height: 36px; transform: translateX(-50%);
+          background: radial-gradient(closest-side, rgba(255,255,255,.7), rgba(255,255,255,.0) 70%);
+          filter: blur(1.6px);
+          animation: wakePulse 3.2s ease-in-out infinite;
+          opacity:.6; z-index:1;
+        }
+        @keyframes wakePulse{ 0%,100%{ opacity:.28; transform: translateX(-50%) scaleX(.8) } 50%{ opacity:.7; transform: translateX(-50%) scaleX(1) } }
+
+        @media (prefers-reduced-motion: reduce){
+          .sky, .wave, .boat, .boat-osc, .wake, .title-flag, .title-flag .cloth { animation: none !important }
+        }
+
+        footer{ text-align:center; color:#8fb8ff; padding:16px 10px; font-size:.95rem; opacity:.85 }
+    </style>
+</head>
+<body>
+<header>
+    <h1>
+        THE LOST ISLE - KOOMAPATTY
+        <span class="title-flag" role="img" aria-label="Pirate flag">
+      <span class="pole"></span>
+      <span class="cloth"><span class="skull">☠️</span></span>
+    </span>
+    </h1>
+</header>
+
+<main>
+    <div class="stage">
+        <section class="hero" aria-live="polite">
+            <h2>Welcome, traveler.</h2>
+            <p id="heroText">
+                Many charts lie in taverns and tide-pools, but only a few lead where maps fear to point.
+                If you seek the final island, listen closely to the old sea dog's whispers.
+            </p>
+            <div class="hero-actions">
+                <button id="nextBtn" class="btn" type="button">Next</button>
+            </div>
+        </section>
+
+        <section class="ocean" aria-label="Ocean with gently bobbing ship">
+            <div class="sky" aria-hidden="true"></div>
+            <div class="wave w1" aria-hidden="true"></div>
+            <div class="wave w2" aria-hidden="true"></div>
+            <div class="wave w3" aria-hidden="true"></div>
+
+            <div class="boat-wrap">
+                <div class="boat-osc">
+                    <img class="boat" src="/assets/loguetown/boat.png" alt="Pirate ship">
+                </div>
+                <!-- Many ships pass, but "the robots" sometimes record paths... -->
+            </div>
+
+            <div class="wake" aria-hidden="true"></div>
+        </section>
+    </div>
+</main>
+
+<footer>
+    © 2025 The Lost Isle • Fair winds and following seas
+</footer>
+
+<script>
+
+    const messages = [
+  "Many charts lie in taverns and tide-pools, but only a few lead where maps fear to point.",
+  "Koomapatty is a whispered isle of enormous wealth — a myth turned true when Gold Roger returned with proof and pockets too heavy to row.",
+  "Bend the rules, break the sea, and let your hacking skill guide you to the great Koomapatty.",
+  `Never Watched ONEPIECE ?
+1. Roger is a great pirate in One Piece
+2. Logpose is similar to compass
+3. Poneglyph is an old ancient language
+
+That’s it — you are ready to sail!`
+];
+
+    let msgIndex = 0;
+    const heroP = document.getElementById('heroText');
+    const nextBtn = document.getElementById('nextBtn');
+
+    nextBtn.addEventListener('click', () => {
+      msgIndex = (msgIndex + 1) % messages.length;
+      heroP.textContent = messages[msgIndex];
+      nextBtn.textContent = (msgIndex === messages.length - 1) ? 'Restart' : 'Next';
+    });
+</script>
+</body>
+</html>

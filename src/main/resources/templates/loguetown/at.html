@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Loguetown — Announcement Tower</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root{
+          --bg: radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%),
+                radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%),
+                linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%);
+          --ink:#e6f1ff;
+          --muted:#a9c4ff;
+          --accent:#00eaff;
+          --panel: rgba(13,20,40,.65);
+          --line:#2a4577;
+          --card: rgba(14,24,48,.55);
+          --shadow: 0 18px 42px rgba(0,0,0,.45);
+          --ring: 0 0 0 6px rgba(0,234,255,.12);
+        }
+        *{ box-sizing:border-box }
+        body{
+          margin:0; color:var(--ink); background:var(--bg);
+          font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial;
+          min-height:100vh; display:flex; flex-direction:column;
+        }
+        header{
+          position:sticky; top:0; z-index:10;
+          display:flex; align-items:center; justify-content:space-between;
+          gap:12px; padding:14px 16px;
+          background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent);
+          border-bottom:1px solid rgba(255,255,255,.08);
+          backdrop-filter: blur(6px);
+        }
+        .title{
+          display:flex; align-items:center; gap:10px; font-weight:900;
+          font-size: clamp(20px, 2.2vw + 8px, 36px);
+          text-shadow: 0 2px 18px rgba(0,0,0,.45);
+        }
+        .title-flag{
+          position:relative; display:inline-block; width:58px; height:36px;
+          filter: drop-shadow(0 2px 10px rgba(0,0,0,.35));
+          transform-origin: 0% 50%; animation: flagWobble 1.8s ease-in-out infinite;
+        }
+        .title-flag .pole{
+          position:absolute; left:0; bottom:-2px; width:4px; height:120%;
+          background: linear-gradient(#777,#222); border-radius:2px;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+        }
+        .title-flag .cloth{
+          position:absolute; left:7px; top:3px; width: 48px; height: 28px;
+          background: linear-gradient(180deg,#061a3a,#0a2b57);
+          border:1px solid rgba(255,255,255,.08);
+          border-radius:4px 12px 12px 4px;
+          transform-origin: 0% 50%; animation: clothWave 2s ease-in-out infinite;
+          box-shadow: inset 0 -10px 18px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.35);
+        }
+        .title-flag .cloth::after{
+          content:""; position:absolute; inset:0;
+          background: radial-gradient(circle at 0% 50%, rgba(255,255,255,.22), transparent 60%);
+          mix-blend-mode: overlay;
+        }
+        .title-flag .skull{
+          position:absolute; inset:0; display:grid; place-items:center;
+          font-size: 16px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5));
+        }
+        @keyframes flagWobble{ 0%,100%{ transform: rotate(-5deg) } 50%{ transform: rotate(4deg) } }
+        @keyframes clothWave{ 0%,100%{ transform: rotate(-1deg) skewX(0deg) } 50%{ transform: rotate(2deg) skewX(7deg) } }
+
+        .back{
+          color:var(--muted); text-decoration:none; font-weight:700;
+          border:1px solid var(--line); padding:8px 12px; border-radius:10px;
+          background: var(--panel);
+        }
+        .back:hover{ color:#fff; border-color:#4b6fb0 }
+
+        main{ width:min(1100px, 94vw); margin: 18px auto 28px; display:grid; gap:16px }
+
+        .filters{
+          display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+          background: var(--panel); border:1px solid var(--line);
+          padding:10px; border-radius:12px; box-shadow: var(--shadow);
+        }
+        .search{
+          flex:1; position:relative;
+        }
+        .search input{
+          width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+          background: var(--card); color:var(--ink); outline:none;
+        }
+        .search input:focus{ box-shadow: var(--ring); border-color:#3aa9ff }
+
+        .timeline{
+          position:relative; padding-left:18px;
+        }
+        .timeline::before{
+          content:""; position:absolute; left:8px; top:0; bottom:0; width:2px;
+          background: linear-gradient(#2a4577, transparent);
+          opacity:.6;
+        }
+        .post{
+          position:relative; margin: 12px 0; padding: 12px 14px;
+          background: var(--panel); border:1px solid var(--line);
+          border-radius:12px; box-shadow: var(--shadow);
+        }
+        .post::before{
+          content:""; position:absolute; left:-2px; top:16px; width:10px; height:10px; border-radius:50%;
+          background: var(--accent); box-shadow: 0 0 0 4px rgba(0,234,255,.12);
+        }
+        .post .meta{
+          display:flex; gap:8px; align-items:center; margin-bottom:6px; color:var(--muted);
+          font-size:.95rem;
+        }
+        .chip{
+          display:inline-flex; align-items:center; gap:6px;
+          padding:3px 8px; border-radius:999px; border:1px solid var(--line);
+          background: rgba(0,234,255,.10); color:#bfe8ff; font-weight:800; font-size:.8rem;
+          text-transform: uppercase; letter-spacing:.6px;
+        }
+        .post h3{ margin:4px 0 6px; font-size:1.05rem }
+        .post p{ margin:0; color:var(--ink) }
+        .highlight{
+          border-color:#39d9ff; box-shadow: 0 0 0 6px rgba(0,234,255,.10), var(--shadow);
+          background: linear-gradient(180deg, rgba(0,234,255,.06), rgba(0,234,255,.02));
+        }
+        footer{ text-align:center; color:#8fb8ff; padding:16px 10px; opacity:.85 }
+        .hidden{ display:none !important }
+    </style>
+</head>
+<body>
+<header>
+    <div class="title">
+        Announcement Tower
+        <span class="title-flag" role="img" aria-label="Pirate flag">
+        <span class="pole"></span>
+        <span class="cloth"><span class="skull">☠️</span></span>
+      </span>
+    </div>
+    <a class="back" href="/loguetown">← Back to LougeTown</a>
+</header>
+
+<main>
+    <section class="filters" aria-label="Filters">
+        <div class="search">
+            <input id="q" type="search" placeholder="Search announcements and bounties... (e.g., bounty, market, port)">
+        </div>
+        <button id="clear" class="back" type="button">Clear</button>
+    </section>
+
+    <section id="timeline" class="timeline" aria-label="Town notices and bounties">
+        <!-- 2021 -->
+        <article class="post" data-date="2021-01-09" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2021-01-09</span></div>
+            <h3>Winter courier routes updated</h3>
+            <p>Postal runs now depart on even days while the ice holds. Check the port board for late sails.</p>
+        </article>
+
+        <article class="post" data-date="2021-03-12" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2021-03-12</span></div>
+            <h3>Roronoa Zoro</h3>
+            <p>New bounty posted: 320,000,000 berries. Do not engage alone east of the market.</p>
+        </article>
+
+        <article class="post" data-date="2021-06-25" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2021-06-25</span></div>
+            <h3>Harbor dredging</h3>
+            <p>South channel closed for three days; longshore shifts extended. Expect delays for citrus imports.</p>
+        </article>
+
+        <article class="post" data-date="2021-08-17" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2021-08-17</span></div>
+            <h3>Cat Burglar Nami</h3>
+            <p>Adjusted to 66,000,000 berries. Report sightings to the watch post above the port.</p>
+        </article>
+
+        <article class="post" data-date="2021-12-02" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2021-12-02</span></div>
+            <h3>Market stall permits</h3>
+            <p>Renew before year-end to avoid late tariffs. Forms at the town hall antechamber.</p>
+        </article>
+
+        <!-- 2022 -->
+        <article class="post" data-date="2022-02-05" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2022-02-05</span></div>
+            <h3>Sniper King</h3>
+            <p>Reissued at 200,000,000 berries after harbor fireworks incident. Firework sales restricted.</p>
+        </article>
+
+        <article class="post" data-date="2022-04-11" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2022-04-11</span></div>
+            <h3>Lighthouse repairs</h3>
+            <p>North light intermittently dark; ships to signal twice upon entry after dusk.</p>
+        </article>
+
+        <article class="post" data-date="2022-07-19" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2022-07-19</span></div>
+            <h3>Black Leg Sanji</h3>
+            <p>Updated to 330,000,000 berries; last seen sampling every dessert on Wharf 3.</p>
+        </article>
+
+        <article class="post" data-date="2022-09-30" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2022-09-30</span></div>
+            <h3>Customs manifest formatting</h3>
+            <p>Dock clerks: use crate tags and numeric file ids; titles no longer printed on slips.</p>
+        </article>
+
+        <article class="post" data-date="2022-12-21" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2022-12-21</span></div>
+            <h3>Pirate Hunter advisory</h3>
+            <p>Cadets warned: wooden stairs of the tower creak at night; do not pursue suspects alone.</p>
+        </article>
+
+        <!-- 2023 -->
+        <article class="post" data-date="2023-01-15" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2023-01-15</span></div>
+            <h3>Town archives maintenance</h3>
+            <p>Indexing changes may hide older pamphlets from the public list; request access at the desk.</p>
+        </article>
+
+        <article class="post" data-date="2023-03-28" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2023-03-28</span></div>
+            <h3>Monkey D. Luffy</h3>
+            <p>New bounty posted: 3,000,000,000 berries. Marine patrols doubled around the port cranes.</p>
+        </article>
+
+        <article class="post " data-date="2023-06-07" data-type="notice">
+            <div class="meta"><span class="chip">Marines — Restricted Holdings</span><span>2023-06-07</span></div>
+            <h3>Public Access Change</h3>
+            <p>
+                Marines decided to move Gold D Rogers stuff to a secure vault; they will be not available for public use
+                from now, since they mislead people. Requests must go through Headquarters clearance.
+            </p>
+        </article>
+
+        <article class="post" data-date="2023-08-23" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2023-08-23</span></div>
+            <h3>Pirate Empress advisory</h3>
+            <p>Do not gaze. Posters to be hung at eye level only. Fine for tampering: 10,000 berries.</p>
+        </article>
+
+        <article class="post" data-date="2023-11-09" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2023-11-09</span></div>
+            <h3>Storm shutters drill</h3>
+            <p>Merchants: practice locking procedures; inspectors will check stall bars before closing bells.</p>
+        </article>
+
+        <article class="post" data-date="2024-02-18" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2024-02-18</span></div>
+            <h3>Trafalgar Law</h3>
+            <p>Reissued advisory; new portrait distributed to all gates. Handle with extreme caution.</p>
+        </article>
+
+        <article class="post" data-date="2024-04-30" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2024-04-30</span></div>
+            <h3>Harbor fees adjustment</h3>
+            <p>Small craft under 12m exempt during festival week. Receipts printed with crate tags only.</p>
+        </article>
+
+        <article class="post" data-date="2024-07-14" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2024-07-14</span></div>
+            <h3>Red-Haired Shanks</h3>
+            <p>Reported near West Blue lanes. Courier routes altered; messages to be sealed with blue wax.</p>
+        </article>
+
+        <article class="post" data-date="2024-09-22" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2024-09-22</span></div>
+            <h3>Library back stacks audit</h3>
+            <p>Unlisted materials require direct identifier queries. Public catalogue will not show restricted titles.</p>
+        </article>
+
+        <article class="post" data-date="2024-12-05" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2024-12-05</span></div>
+            <h3>Jinbe</h3>
+            <p>New notices posted at the docks. Fishermen advised to keep respectful distance at sea.</p>
+        </article>
+
+        <!-- 2025 -->
+        <article class="post" data-date="2025-01-12" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2025-01-12</span></div>
+            <h3>New year registry</h3>
+            <p>All vessels must renew transponder codes. Forms available at the Port Authority window.</p>
+        </article>
+
+        <article class="post" data-date="2025-03-03" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2025-03-03</span></div>
+            <h3>Nico Robin</h3>
+            <p>Scholarly materials found defaced. Reward for information leading to the culprits.</p>
+        </article>
+
+        <article class="post" data-date="2025-05-16" data-type="notice">
+            <div class="meta"><span class="chip">Notice</span><span>2025-05-16</span></div>
+            <h3>Wharf 2 renovations</h3>
+            <p>Scaffoldings up through the month. Detours signed with blue placards.</p>
+        </article>
+
+        <article class="post" data-date="2025-07-01" data-type="bounty">
+            <div class="meta"><span class="chip">Bounty Update</span><span>2025-07-01</span></div>
+            <h3>Thousand Sunny crew — composite</h3>
+            <p>Composite bounty summaries consolidated. See the bar’s wanted wall for fresh posters.</p>
+        </article>
+    </section>
+</main>
+
+<footer>
+    © 2025 Loguetown Board of Notices
+</footer>
+
+<script>
+    // Simple client-side search/filter
+    const q = document.getElementById('q');
+    const clearBtn = document.getElementById('clear');
+    const posts = Array.from(document.querySelectorAll('.post'));
+    function filter() {
+      const term = (q.value || '').toLowerCase().trim();
+      posts.forEach(p => {
+        const text = p.innerText.toLowerCase();
+        p.classList.toggle('hidden', term && !text.includes(term));
+      });
+    }
+    q.addEventListener('input', filter);
+    clearBtn.addEventListener('click', () => { q.value = ''; filter(); q.focus(); });
+</script>
+</body>
+</html>

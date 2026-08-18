@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <title>500 — Shipwrecked</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        :root{
+          --bg: radial-gradient(1200px 800px at 0% -20%, #1b2a4a 0, transparent 60%),
+                radial-gradient(1000px 900px at 100% 120%, #2b1b4a 0, transparent 60%),
+                linear-gradient(135deg,#0b1220 0%,#0e1b3a 50%,#121b30 100%);
+          --ink:#e6f1ff; --muted:#9dbbff; --accent:#00eaff;
+          --panel: rgba(13,20,40,.65); --line:#2a4577; --shadow: 0 18px 42px rgba(0,0,0,.45);
+          --bad:#ff3b6b;
+        }
+        *{ box-sizing:border-box }
+        html,body{ height:100% }
+        body{
+          margin:0; color:var(--ink); background:var(--bg);
+          font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial;
+          display:flex; flex-direction:column;
+        }
+
+        header{
+          position:sticky; top:0; z-index:10; padding:14px 16px;
+          display:flex; align-items:center; justify-content:space-between; gap:12px;
+          background: linear-gradient(180deg, rgba(5,12,28,.75), rgba(5,12,28,.35) 70%, transparent);
+          border-bottom:1px solid rgba(255,255,255,.08);
+          backdrop-filter: blur(6px);
+        }
+        .brand{
+          display:flex; align-items:center; gap:10px; font-weight:900;
+          font-size: clamp(18px, 2.0vw + 8px, 28px);
+          text-shadow: 0 2px 18px rgba(0,0,0,.45);
+        }
+        .flag{
+          position:relative; width:44px; height:28px; display:inline-block; filter: drop-shadow(0 2px 8px rgba(0,0,0,.35));
+          transform-origin: 0% 50%; animation: wobble 1.8s ease-in-out infinite;
+        }
+        .flag .pole{ position:absolute; left:-6px; bottom:-2px; width:4px; height:120%; background: linear-gradient(#777,#222); border-radius:2px }
+        .flag .cloth{ position:absolute; left:0; top:0; width:100%; height:100%; background: linear-gradient(180deg,#061a3a,#0a2b57); border:1px solid rgba(255,255,255,.08); border-radius:4px 10px 10px 4px; animation: cloth 2s ease-in-out infinite }
+        .flag .cloth::after{ content:"☠️"; position:absolute; inset:0; display:grid; place-items:center; font-size:16px }
+        @keyframes wobble{ 0%,100%{ transform: rotate(-4deg) } 50%{ transform: rotate(3deg) } }
+        @keyframes cloth{ 0%,100%{ transform: skewX(0deg) } 50%{ transform: skewX(6deg) } }
+
+        .links{ display:flex; gap:8px; flex-wrap:wrap }
+        .chip{
+          color:var(--muted); text-decoration:none; font-weight:700; border:1px solid var(--line);
+          padding:8px 10px; border-radius:10px; background: var(--panel);
+        }
+        .chip:hover{ color:#fff; border-color:#4b6fb0 }
+
+        main{ width:min(900px, 94vw); margin: 28px auto; display:grid; gap:16px; align-content:center; flex:1 }
+        .card{
+          background: var(--panel); border:1px solid var(--line); border-radius:18px;
+          padding:22px; box-shadow: var(--shadow); text-align:center;
+        }
+        .big{
+          display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap;
+        }
+
+        /* Wrecked ship scene */
+        .scene{ position:relative; width:130px; height:130px }
+        .ship{
+          position:absolute; left:50%; top:40%; transform: translate(-50%,-50%) rotate(-12deg);
+          font-size:56px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45));
+          animation: bob 2.6s ease-in-out infinite;
+        }
+        @keyframes bob{
+          0%,100%{ transform: translate(-50%,-50%) rotate(-12deg) }
+          50%{ transform: translate(calc(-50% + 4px),calc(-50% - 8px)) rotate(-10deg) }
+        }
+        .waves, .waves::before, .waves::after{
+          position:absolute; left:0; right:0; height:18px; border-radius:10px;
+          background: repeating-linear-gradient(-8deg, rgba(255,255,255,.45) 0 6px, rgba(255,255,255,.08) 6px 18px);
+          opacity:.22; filter: blur(1.2px);
+          animation: tide 12s linear infinite;
+        }
+        .waves{ bottom:30px }
+        .waves::before{ content:""; bottom:-12px; animation-duration: 16s; opacity:.26 }
+        .waves::after{ content:""; bottom:-24px; animation-duration: 22s; opacity:.3 }
+        @keyframes tide{ 0%{ transform: translateX(0) } 100%{ transform: translateX(-10%) } }
+
+        h1{ margin:0; font-size: clamp(28px, 4.5vw + 8px, 64px); letter-spacing:1px }
+        .sub{ color:var(--muted); font-size:1.1rem; margin-top:6px }
+        .sub .em{ color: var(--bad); font-weight:900 }
+
+        .actions{ display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap }
+        .btn{
+          appearance:none; border:2px solid rgba(0,234,255,.65); background: linear-gradient(180deg,#003247,#00536e);
+          color:#cfffff; padding:10px 16px; border-radius:12px; font-weight:800; cursor:pointer;
+          box-shadow: 0 10px 24px rgba(0,234,255,.22), inset 0 0 12px rgba(0,234,255,.12);
+          text-decoration:none;
+        }
+        .btn:hover{ background: linear-gradient(180deg,#00536e,#007997) }
+
+        details{
+          margin-top:14px; text-align:left; background: rgba(255,255,255,.04);
+          border:1px solid var(--line); border-radius:12px; padding:10px 12px; color:#bfe8ff
+        }
+        summary{ cursor:pointer; font-weight:800 }
+
+        footer{ text-align:center; color:#8fb8ff; padding:16px 10px; opacity:.85 }
+    </style>
+</head>
+<body>
+<header>
+    <div class="brand">
+        <span class="flag"><span class="pole"></span><span class="cloth"></span></span>
+        500 — Shipwrecked
+    </div>
+    <nav class="links">
+        <a class="chip" href="/" th:href="@{/}">🏴‍☠️ Home</a>
+        <a class="chip" href="/loguetown" th:href="@{/loguetown}">🗺️ Map</a>
+        <a class="chip" href="/port" th:href="@{/port}">⚓ Ports</a>
+    </nav>
+</header>
+
+<main>
+    <section class="card" role="alert">
+        <div class="big">
+            <div class="scene" aria-hidden="true">
+                <div class="ship">🚢</div>
+                <div class="waves"></div>
+            </div>
+            <div>
+                <h1>Server Error</h1>
+                <div class="sub">
+                    The ship hit rough seas — <span class="em">PR damages</span> reported.<br/>
+                    Our crew is patching the hull. Please try again shortly.
+                </div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn" type="button" onclick="location.reload()">↻ Retry</button>
+            <button class="btn" type="button" onclick="history.back()">← Go Back</button>
+            <a class="btn" href="/" th:href="@{/}">Take me Home</a>
+        </div>
+
+        <details>
+            <summary>Details</summary>
+            <div style="margin-top:8px">
+                <div>Timestamp: <span id="ts"></span></div>
+                <div th:if="${path}">Path: <code th:text="${path}">/unknown</code></div>
+                <div th:if="${status}">Status: <code th:text="${status}">500</code></div>
+                <div th:if="${error}">Error: <code th:text="${error}">Internal Server Error</code></div>
+                <div th:if="${message}">Message: <code th:text="${message}">—</code></div>
+                <div th:if="${traceId}">Trace ID: <code th:text="${traceId}">—</code></div>
+            </div>
+        </details>
+    </section>
+</main>
+
+<footer>© 2025 Loguetown • “Calm seas never made a skilled sailor.”</footer>
+
+<script>
+    document.getElementById('ts').textContent = new Date().toISOString();
+</script>
+</body>
+</html>
